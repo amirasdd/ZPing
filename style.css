@@ -1,6 +1,14 @@
+@font-face {
+  font-family: "Souls V2";
+  src: url("Font_soulsV2_Body-Regular (1).otf") format("opentype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
-  font-family: system-ui, sans-serif;
+  font-family: "Souls V2", system-ui, sans-serif;
   background: #101318;
   color: #f5f7fa;
   font-synthesis: none;

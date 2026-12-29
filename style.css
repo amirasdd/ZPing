@@ -1,12 +1,398 @@
- <style>
-      background-color: #0066cc;
-      color: white;
-      text-decoration: none;
-      font-weight: bold;
-      border-radius: 5px;
-      transition: background-color 0.2s;
-    }
-    .btn-link:hover {
-      background-color: #0052a3;
-    }
-  </style>
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #101318;
+  color: #f5f7fa;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: radial-gradient(ellipse at top, #1d2735, #101318 60%);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button,
+.button-link {
+  border: 0;
+  border-radius: 8px;
+  background: #2879e8;
+  color: #fff;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+button:hover,
+.button-link:hover {
+  background: #1766d2;
+}
+
+button {
+  padding: 11px 16px;
+}
+
+input {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid #343c48;
+  border-radius: 8px;
+  outline: none;
+  background: #171c24;
+  color: #f5f7fa;
+}
+
+input:focus {
+  border-color: #428cf0;
+  box-shadow: 0 0 0 3px #2879e833;
+}
+
+.home-page {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.home-card {
+  width: min(100%, 520px);
+  padding: 52px 28px;
+}
+
+.home-card h1 {
+  margin: 0;
+  font-size: clamp(3rem, 10vw, 5rem);
+  letter-spacing: -0.07em;
+}
+
+.subtitle {
+  margin: 12px 0 28px;
+  color: #b7c0cc;
+  font-size: 1.1rem;
+}
+
+.button-link {
+  display: inline-block;
+  padding: 13px 20px;
+}
+
+.chat-page {
+  width: min(100% - 32px, 1080px);
+  margin: 0 auto;
+  padding: 24px 0;
+}
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.chat-header p {
+  margin: 0;
+  color: #aab4c1;
+}
+
+.brand {
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+}
+
+.setup-card {
+  max-width: 480px;
+  margin: 12vh auto 0;
+  padding: 32px;
+  border: 1px solid #29313d;
+  border-radius: 16px;
+  background: #191f28;
+}
+
+.setup-card h1,
+.setup-card p {
+  margin-top: 0;
+}
+
+.setup-card p {
+  color: #aab4c1;
+}
+
+.inline-form {
+  display: flex;
+  gap: 8px;
+}
+
+.inline-form button {
+  flex: 0 0 auto;
+}
+
+.chat-layout {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  height: min(72vh, 680px);
+  min-height: 440px;
+  overflow: hidden;
+  border: 1px solid #29313d;
+  border-radius: 14px;
+  background: #171c24;
+  box-shadow: 0 20px 70px #0004;
+}
+
+.contacts-panel {
+  min-width: 0;
+  padding: 22px 16px;
+  border-right: 1px solid #29313d;
+  background: #1b212b;
+}
+
+.contacts-heading h1 {
+  overflow-wrap: anywhere;
+  margin: 4px 0 20px;
+  font-size: 1.4rem;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #8592a2;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.contact-form label {
+  display: block;
+  margin-bottom: 8px;
+  color: #d7dce3;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.contact-form .inline-form {
+  gap: 6px;
+}
+
+.contact-form button {
+  padding-right: 12px;
+  padding-left: 12px;
+}
+
+.list-title {
+  margin: 26px 0 10px;
+  color: #aab4c1;
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.contact-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact-button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 8px;
+  background: transparent;
+  color: #e7ebf0;
+  text-align: left;
+  font-weight: 500;
+}
+
+.contact-button:hover,
+.contact-button[aria-current="true"] {
+  background: #2a3442;
+}
+
+.avatar {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border-radius: 50%;
+  background: #344967;
+  color: #cfe1ff;
+  font-weight: 700;
+}
+
+.contact-button .avatar {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+  font-size: 0.85rem;
+}
+
+.conversation-panel {
+  display: flex;
+  min-width: 0;
+}
+
+.conversation-empty {
+  align-self: center;
+  width: 100%;
+  padding: 24px;
+  color: #aab4c1;
+  text-align: center;
+}
+
+.conversation-empty h2 {
+  margin-bottom: 8px;
+  color: #f5f7fa;
+}
+
+.conversation-empty p {
+  margin: 0;
+}
+
+.conversation {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.conversation-header {
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 20px;
+  border-bottom: 1px solid #29313d;
+}
+
+.conversation-header h2 {
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.message-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.message {
+  max-width: min(78%, 480px);
+  align-self: flex-start;
+  padding: 10px 13px;
+  border-radius: 14px 14px 14px 4px;
+  background: #28313d;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.message.is-own {
+  align-self: flex-end;
+  border-radius: 14px 14px 4px 14px;
+  background: #2469c8;
+}
+
+.message-author {
+  display: block;
+  margin-bottom: 3px;
+  color: #c7d7ee;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.message-form {
+  display: flex;
+  gap: 8px;
+  padding: 14px;
+  border-top: 1px solid #29313d;
+}
+
+.demo-note {
+  margin: 12px 0 0;
+  color: #8793a2;
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 680px) {
+  .chat-page {
+    width: min(100% - 20px, 1080px);
+    padding-top: 16px;
+  }
+
+  .chat-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: calc(100dvh - 135px);
+    min-height: 420px;
+  }
+
+  .contacts-panel {
+    padding: 14px;
+    border-right: 0;
+    border-bottom: 1px solid #29313d;
+  }
+
+  .contacts-heading h1 {
+    margin-bottom: 12px;
+  }
+
+  .list-title {
+    margin: 14px 0 6px;
+  }
+
+  .contact-list {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .contact-button {
+    width: auto;
+    max-width: 180px;
+    white-space: nowrap;
+  }
+
+  .conversation-panel {
+    min-height: 0;
+  }
+
+  .message-list {
+    padding: 14px;
+  }
+}

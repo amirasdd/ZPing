@@ -15,11 +15,11 @@
     </header>
 
     <section class="setup-card" id="name-setup">
-      <h1>What's your name?</h1>
-      <p>Choose a name to use in this browser.</p>
+      <h1>Choose your username</h1>
+      <p>You need a username to start or receive chats.</p>
       <form id="name-form" class="inline-form">
-        <label class="sr-only" for="display-name">Your name</label>
-        <input id="display-name" name="display-name" maxlength="40" autocomplete="name" placeholder="Your name" required>
+        <label class="sr-only" for="display-name">Your username</label>
+        <input id="display-name" name="display-name" maxlength="21" autocomplete="username" pattern="(@?[A-Za-z0-9._-]{3,20})" placeholder="@username" required>
         <button type="submit">Continue</button>
       </form>
     </section>
@@ -31,11 +31,12 @@
             <p class="eyebrow">SIGNED IN AS</p>
             <h1 id="current-user"></h1>
           </div>
+          <button type="button" class="sign-out-button" id="sign-out">Switch username</button>
         </div>
         <form id="contact-form" class="contact-form">
-          <label for="contact-name">Start a conversation</label>
+          <label for="contact-name">Start a conversation with a username</label>
           <div class="inline-form">
-            <input id="contact-name" name="contact-name" maxlength="40" placeholder="Someone's name" required>
+            <input id="contact-name" name="contact-name" maxlength="21" pattern="(@?[A-Za-z0-9._-]{3,20})" placeholder="@username" required>
             <button type="submit">Add</button>
           </div>
         </form>
@@ -62,8 +63,7 @@
         </div>
       </section>
     </section>
-    <p class="demo-note">This demo saves chats only in this browser. Other people can't see messages unless a server is added.</p>
+    <p class="demo-note">This demo registers usernames and saves chats only in this browser. Real cross-device chat requires a server.</p>
   </main>
 </body>
 </html>
-

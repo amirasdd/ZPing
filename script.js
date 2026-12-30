@@ -1,4 +1,5 @@
 const STORAGE_KEY = "zping-chat-state";
+const USERS_KEY = "zping-usernames";
 
 const nameSetup = document.querySelector("#name-setup");
 const chatApp = document.querySelector("#chat-app");
@@ -15,6 +16,7 @@ const contactAvatar = document.querySelector("#contact-avatar");
 const messageList = document.querySelector("#message-list");
 const messageForm = document.querySelector("#message-form");
 const messageInput = document.querySelector("#message-input");
+const signOutButton = document.querySelector("#sign-out");
 
 let state = loadState();
 let activeContact = null;
@@ -48,16 +50,47 @@ function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
+function normalizeUsername(value) {
+  return value.trim().replace(/^@/, "").toLocaleLowerCase();
+}
+
+function isValidUsername(value) {
+  return /^[a-zA-Z0-9._-]{3,20}$/.test(value);
+}
+
+function loadUsernames() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(USERS_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch (error) {
+    console.warn("Could not read registered ZPing usernames:", error);
+    return [];
+  }
+}
+
+function saveUsername(username) {
+  const usernames = loadUsernames();
+  if (!usernames.includes(username)) {
+    usernames.push(username);
+    localStorage.setItem(USERS_KEY, JSON.stringify(usernames));
+  }
+}
+
+function isRegisteredUsername(username) {
+  return loadUsernames().includes(normalizeUsername(username));
+}
+
 function showChat() {
+  saveUsername(normalizeUsername(state.userName));
   nameSetup.classList.add("is-hidden");
   chatApp.classList.remove("is-hidden");
-  currentUserHeading.textContent = state.userName;
+  currentUserHeading.textContent = `@${normalizeUsername(state.userName)}`;
   renderContacts();
 }
 
 function getContact(name) {
   return state.contacts.find(
-    (contact) => contact.name.toLocaleLowerCase() === name.toLocaleLowerCase()
+    (contact) => normalizeUsername(contact.name) === normalizeUsername(name)
   );
 }
 
@@ -65,6 +98,10 @@ function renderContacts() {
   contactList.replaceChildren();
 
   state.contacts.forEach((contact) => {
+    if (!isRegisteredUsername(contact.name)) {
+      return;
+    }
+
     const item = document.createElement("li");
     const button = document.createElement("button");
     const avatar = document.createElement("span");
@@ -78,7 +115,7 @@ function renderContacts() {
     avatar.className = "avatar";
     avatar.setAttribute("aria-hidden", "true");
     avatar.textContent = contact.name.trim().charAt(0).toLocaleUpperCase();
-    label.textContent = contact.name;
+    label.textContent = `@${normalizeUsername(contact.name)}`;
 
     button.append(avatar, label);
     item.append(button);
@@ -96,7 +133,7 @@ function renderMessages(contact) {
 
     bubble.className = "message is-own";
     author.className = "message-author";
-    author.textContent = message.author;
+    author.textContent = `@${normalizeUsername(message.author)}`;
     text.textContent = message.text;
     bubble.append(author, text);
     messageList.append(bubble);
@@ -114,7 +151,7 @@ function selectContact(name) {
   activeContact = contact.name;
   emptyConversation.classList.add("is-hidden");
   conversation.classList.remove("is-hidden");
-  conversationName.textContent = contact.name;
+  conversationName.textContent = `@${normalizeUsername(contact.name)}`;
   contactAvatar.textContent = contact.name.trim().charAt(0).toLocaleUpperCase();
   renderContacts();
   renderMessages(contact);
@@ -123,23 +160,41 @@ function selectContact(name) {
 
 nameForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  const userName = nameInput.value.trim();
-  if (!userName) {
+  const userName = normalizeUsername(nameInput.value);
+  if (!isValidUsername(userName)) {
+    nameInput.setCustomValidity("Use 3-20 letters, numbers, dots, underscores, or hyphens.");
+    nameInput.reportValidity();
+    nameInput.setCustomValidity("");
     nameInput.focus();
     return;
   }
 
   state.userName = userName;
   saveState();
+  nameForm.reset();
   showChat();
   contactInput.focus();
 });
 
 contactForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  const name = contactInput.value.trim();
-  if (!name || name.toLocaleLowerCase() === state.userName.toLocaleLowerCase()) {
-    contactInput.setCustomValidity("Enter someone else's name.");
+  const name = normalizeUsername(contactInput.value);
+  if (!isValidUsername(name)) {
+    contactInput.setCustomValidity("Enter a valid username.");
+    contactInput.reportValidity();
+    contactInput.setCustomValidity("");
+    return;
+  }
+
+  if (name === normalizeUsername(state.userName)) {
+    contactInput.setCustomValidity("Enter someone else's username.");
+    contactInput.reportValidity();
+    contactInput.setCustomValidity("");
+    return;
+  }
+
+  if (!isRegisteredUsername(name)) {
+    contactInput.setCustomValidity("That username is not registered in ZPing.");
     contactInput.reportValidity();
     contactInput.setCustomValidity("");
     return;
@@ -160,18 +215,32 @@ messageForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const text = messageInput.value.trim();
   const contact = getContact(activeContact);
-  if (!text || !contact) {
+  if (!text || !contact || !isRegisteredUsername(contact.name)) {
     return;
   }
 
-  contact.messages.push({ author: state.userName, text });
+  contact.messages.push({ author: normalizeUsername(state.userName), text });
   saveState();
   messageForm.reset();
   renderMessages(contact);
   messageInput.focus();
 });
 
-if (state.userName) {
+signOutButton.addEventListener("click", () => {
+  state.userName = "";
+  activeContact = null;
+  saveState();
+  chatApp.classList.add("is-hidden");
+  conversation.classList.add("is-hidden");
+  emptyConversation.classList.remove("is-hidden");
+  nameSetup.classList.remove("is-hidden");
+  nameInput.value = "";
+  nameInput.focus();
+});
+
+if (state.userName && isValidUsername(normalizeUsername(state.userName))) {
+  state.userName = normalizeUsername(state.userName);
+  saveState();
   showChat();
 } else {
   nameInput.focus();

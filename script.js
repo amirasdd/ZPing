@@ -1,5 +1,8 @@
 const STORAGE_KEY = "zping-chat-state";
 const USERS_KEY = "zping-usernames";
+const ACTIVE_SESSIONS_KEY = "zping-active-sessions";
+const SESSION_KEY = "zping-session";
+const SESSION_USER_KEY = "zping-session-user";
 
 const nameSetup = document.querySelector("#name-setup");
 const chatApp = document.querySelector("#chat-app");
@@ -20,6 +23,7 @@ const signOutButton = document.querySelector("#sign-out");
 
 let state = loadState();
 let activeContact = null;
+const sessionId = getOrCreateSessionId();
 
 function loadState() {
   const saved = localStorage.getItem(STORAGE_KEY);
@@ -37,7 +41,7 @@ function loadState() {
           typeof contact.name === "string" && Array.isArray(contact.messages)
       )
     ) {
-      return parsed;
+      return { userName: "", contacts: parsed.contacts };
     }
   } catch (error) {
     console.warn("Could not read saved ZPing chats:", error);
@@ -48,6 +52,63 @@ function loadState() {
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function getOrCreateSessionId() {
+  let id = sessionStorage.getItem(SESSION_KEY);
+  if (!id) {
+    id = typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    sessionStorage.setItem(SESSION_KEY, id);
+  }
+  return id;
+}
+
+function loadActiveSessions() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ACTIVE_SESSIONS_KEY));
+    return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+  } catch (error) {
+    console.warn("Could not read active ZPing sessions:", error);
+    return {};
+  }
+}
+
+function saveActiveSessions(sessions) {
+  localStorage.setItem(ACTIVE_SESSIONS_KEY, JSON.stringify(sessions));
+}
+
+function signInSession(username) {
+  const sessions = loadActiveSessions();
+  const existing = sessions[username] || [];
+  sessions[username] = existing.includes(sessionId)
+    ? existing
+    : [...existing, sessionId];
+  saveActiveSessions(sessions);
+}
+
+function signOutSession() {
+  const username = normalizeUsername(state.userName);
+  if (!username) {
+    return;
+  }
+
+  const sessions = loadActiveSessions();
+  const remaining = (sessions[username] || []).filter((id) => id !== sessionId);
+  if (remaining.length) {
+    sessions[username] = remaining;
+  } else {
+    delete sessions[username];
+  }
+  saveActiveSessions(sessions);
+}
+
+function isSignedInUsername(username) {
+  const sessions = loadActiveSessions();
+  const normalized = normalizeUsername(username);
+  return Array.isArray(sessions[normalized]) &&
+    sessions[normalized].some((id) => typeof id === "string" && id.length > 0);
 }
 
 function normalizeUsername(value) {
@@ -82,6 +143,8 @@ function isRegisteredUsername(username) {
 
 function showChat() {
   saveUsername(normalizeUsername(state.userName));
+  sessionStorage.setItem(SESSION_USER_KEY, normalizeUsername(state.userName));
+  signInSession(normalizeUsername(state.userName));
   nameSetup.classList.add("is-hidden");
   chatApp.classList.remove("is-hidden");
   currentUserHeading.textContent = `@${normalizeUsername(state.userName)}`;
@@ -98,7 +161,7 @@ function renderContacts() {
   contactList.replaceChildren();
 
   state.contacts.forEach((contact) => {
-    if (!isRegisteredUsername(contact.name)) {
+    if (!isSignedInUsername(contact.name)) {
       return;
     }
 
@@ -131,7 +194,9 @@ function renderMessages(contact) {
     const author = document.createElement("span");
     const text = document.createElement("span");
 
-    bubble.className = "message is-own";
+    bubble.className = normalizeUsername(message.author) === normalizeUsername(state.userName)
+      ? "message is-own"
+      : "message";
     author.className = "message-author";
     author.textContent = `@${normalizeUsername(message.author)}`;
     text.textContent = message.text;
@@ -169,6 +234,17 @@ nameForm.addEventListener("submit", (event) => {
     return;
   }
 
+  if (isSignedInUsername(userName)) {
+    const activeSessionIds = loadActiveSessions()[userName] || [];
+    if (!activeSessionIds.includes(sessionId)) {
+      nameInput.setCustomValidity("That username is already signed in in another tab.");
+      nameInput.reportValidity();
+      nameInput.setCustomValidity("");
+      nameInput.focus();
+      return;
+    }
+  }
+
   state.userName = userName;
   saveState();
   nameForm.reset();
@@ -193,8 +269,27 @@ contactForm.addEventListener("submit", (event) => {
     return;
   }
 
-  if (!isRegisteredUsername(name)) {
-    contactInput.setCustomValidity("That username is not registered in ZPing.");
+  const activeSessions = loadActiveSessions();
+  const currentUser = normalizeUsername(state.userName);
+  const currentUserSessions = activeSessions[currentUser];
+  if (
+    !currentUser ||
+    normalizeUsername(sessionStorage.getItem(SESSION_USER_KEY) || "") !== currentUser ||
+    !Array.isArray(currentUserSessions) ||
+    !currentUserSessions.includes(sessionId)
+  ) {
+    contactInput.setCustomValidity("Your session is no longer active. Sign in again.");
+    contactInput.reportValidity();
+    contactInput.setCustomValidity("");
+    return;
+  }
+
+  const targetSessions = activeSessions[name];
+  if (
+    !Array.isArray(targetSessions) ||
+    !targetSessions.some((id) => typeof id === "string" && id.length > 0)
+  ) {
+    contactInput.setCustomValidity("That username is not signed in right now.");
     contactInput.reportValidity();
     contactInput.setCustomValidity("");
     return;
@@ -214,8 +309,10 @@ contactForm.addEventListener("submit", (event) => {
 messageForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const text = messageInput.value.trim();
+  state = loadState();
+  state.userName = sessionStorage.getItem(SESSION_USER_KEY) || "";
   const contact = getContact(activeContact);
-  if (!text || !contact || !isRegisteredUsername(contact.name)) {
+  if (!text || !contact || !isSignedInUsername(contact.name) || !isSignedInUsername(state.userName)) {
     return;
   }
 
@@ -227,7 +324,9 @@ messageForm.addEventListener("submit", (event) => {
 });
 
 signOutButton.addEventListener("click", () => {
+  signOutSession();
   state.userName = "";
+  sessionStorage.removeItem(SESSION_USER_KEY);
   activeContact = null;
   saveState();
   chatApp.classList.add("is-hidden");
@@ -238,10 +337,52 @@ signOutButton.addEventListener("click", () => {
   nameInput.focus();
 });
 
-if (state.userName && isValidUsername(normalizeUsername(state.userName))) {
-  state.userName = normalizeUsername(state.userName);
-  saveState();
+const savedSessionUser = normalizeUsername(sessionStorage.getItem(SESSION_USER_KEY) || "");
+if (savedSessionUser && isValidUsername(savedSessionUser)) {
+  state.userName = savedSessionUser;
   showChat();
 } else {
+  sessionStorage.removeItem(SESSION_USER_KEY);
   nameInput.focus();
 }
+
+window.addEventListener("storage", (event) => {
+  if (event.key === ACTIVE_SESSIONS_KEY || event.key === STORAGE_KEY) {
+    if (event.key === STORAGE_KEY) {
+      state = loadState();
+      state.userName = normalizeUsername(sessionStorage.getItem(SESSION_USER_KEY) || "");
+    }
+
+    if (state.userName) {
+      renderContacts();
+      if (activeContact) {
+        const contact = getContact(activeContact);
+        if (!contact || !isSignedInUsername(contact.name)) {
+          activeContact = null;
+          conversation.classList.add("is-hidden");
+          emptyConversation.classList.remove("is-hidden");
+        } else {
+          renderMessages(contact);
+        }
+      }
+    }
+  }
+});
+
+window.addEventListener("pagehide", (event) => {
+  if (!event.persisted) {
+    signOutSession();
+  }
+});
+
+window.addEventListener("pageshow", (event) => {
+  if (!event.persisted) {
+    return;
+  }
+
+  const username = normalizeUsername(sessionStorage.getItem(SESSION_USER_KEY) || "");
+  if (username && isValidUsername(username)) {
+    state.userName = username;
+    signInSession(username);
+  }
+});
